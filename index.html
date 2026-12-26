@@ -372,7 +372,7 @@
       <div class="status-box">
         <span class="badge">القاعدة المرتبطة</span>
         <div><strong>الملف:</strong> متابعة رصيد الإجازات</div>
-        <div><strong>التبويب:</strong> ردود النموذج 1</div>
+        <div><strong>التبويب:</strong> سجل الإجازات</div>
         <div><strong>حالة الرابط:</strong> <span id="connectionStatus">غير مضبوط بعد</span></div>
       </div>
 
@@ -403,6 +403,7 @@
   <script>
     const STORAGE_KEY_URL = "makhzan_leave_webapp_url_v1";
     const STORAGE_KEY_RECENT = "makhzan_leave_recent_v1";
+    const DEFAULT_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzzEpBA6-GrxXVHIZis-8GWVD_fw3bF4xZUPDv1e3bn6-VjrhpJZ528JHOq0W2WNgID/exec";
 
     const tabBtns = document.querySelectorAll(".tab-btn");
     const cards = {
@@ -437,11 +438,23 @@
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
+    function getActiveUrl() {
+      const saved = (localStorage.getItem(STORAGE_KEY_URL) || "").trim();
+      const fallback = (DEFAULT_WEBAPP_URL || "").trim();
+      const candidate = saved || fallback;
+      return candidate.startsWith("https://script.google.com/") ? candidate : "";
+    }
+
     function loadSettings() {
-      const savedUrl = localStorage.getItem(STORAGE_KEY_URL) || "";
-      webAppUrlInput.value = savedUrl;
-      if (savedUrl) {
+      const savedUrl = (localStorage.getItem(STORAGE_KEY_URL) || "").trim();
+      const activeUrl = getActiveUrl();
+      webAppUrlInput.value = savedUrl || (DEFAULT_WEBAPP_URL.startsWith("https://script.google.com/") ? DEFAULT_WEBAPP_URL : "");
+
+      if (savedUrl && savedUrl.startsWith("https://script.google.com/")) {
         connectionStatus.textContent = "متصل (محفوظ محليًا)";
+        connectionStatus.style.color = "#0F766E";
+      } else if (activeUrl) {
+        connectionStatus.textContent = "متصل تلقائيًا";
         connectionStatus.style.color = "#0F766E";
       } else {
         connectionStatus.textContent = "غير مضبوط بعد";
@@ -478,7 +491,7 @@
 
     leaveForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const url = (localStorage.getItem(STORAGE_KEY_URL) || "").trim();
+      const url = getActiveUrl();
       if (!url) {
         showAlert(formAlert, "error", "برجاء إدخال وحفظ رابط Apps Script أولاً من تبويب إعدادات الربط.");
         switchTab("settings");
